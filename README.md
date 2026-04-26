@@ -3,8 +3,11 @@
 Shopify theme built with Liquid, JavaScript, and Tailwind CSS.
 
 ## Demo
+[Live Demo](https://domaine-tech-km-wmx6kldt.myshopify.com/)
 
-[Watch the short demo](https://jam.dev/c/052c2c7b-658e-4973-bf6b-b44d1bb053bf)
+_Password: 120202037c_
+
+[Video demonstration ](https://jam.dev/c/052c2c7b-658e-4973-bf6b-b44d1bb053bf)
 
 ## User Stories
 [Figma design](https://www.figma.com/design/8OoguRzaKPQU6AxxyjNDrQ/FE-Technical-Assessment?node-id=0-1&p=f&t=f3v2pkQp8VAUkiec-0)
