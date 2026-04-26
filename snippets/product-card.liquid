@@ -1,0 +1,225 @@
+{% liquid
+  assign variant = product.selected_or_first_available_variant
+  assign color_option = product.options_with_values.first
+  assign image = variant.featured_media.preview_image | default: product.featured_image
+  assign hover_image = variant.metafields.custom.secondary_image.value
+  assign is_on_sale = false
+
+  if variant.compare_at_price > variant.price
+    assign is_on_sale = true
+  endif
+%}
+
+<article
+  class="relative flex max-w-[315px] flex-col bg-white"
+  data-product-card
+>
+  <a
+    class="group relative block aspect-[315/340] overflow-hidden rounded-[8px] border border-[#E8E8E8] bg-white"
+    href="{{ variant.url | default: product.url | escape }}"
+    aria-label="{{ product.title | escape }}"
+    data-product-link
+  >
+    <span
+      class="{% unless is_on_sale %}hidden {% endunless %}absolute left-[20px] top-[20px] z-10 rounded-[26px] border border-[#FF0000] bg-white px-[17px] py-[7px] text-[14px] leading-none text-[#FF0000]"
+      data-sale-badge
+    >
+      On Sale!
+    </span>
+
+    {% if image != blank %}
+      <img
+        class="h-full w-full object-contain p-[38px] transition-opacity duration-300{% if hover_image != blank %} group-hover:opacity-0{% endif %}"
+        src="{{ image | image_url: width: 900 }}"
+        srcset="{{ image | image_url: width: 360 }} 360w, {{ image | image_url: width: 540 }} 540w, {{ image | image_url: width: 720 }} 720w, {{ image | image_url: width: 900 }} 900w"
+        sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+        width="{{ image.width }}"
+        height="{{ image.height }}"
+        alt="{{ image.alt | default: product.title | escape }}"
+        loading="lazy"
+        data-product-image
+      >
+    {% else %}
+      <div class="flex h-full w-full items-center justify-center text-sm text-neutral-500">
+        No image
+      </div>
+    {% endif %}
+
+    <img
+      class="{% if hover_image == blank %}hidden {% endif %}absolute inset-0 h-full w-full object-contain p-[38px] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+      {% if hover_image != blank %}
+        src="{{ hover_image | image_url: width: 900 }}"
+        srcset="{{ hover_image | image_url: width: 360 }} 360w, {{ hover_image | image_url: width: 540 }} 540w, {{ hover_image | image_url: width: 720 }} 720w, {{ hover_image | image_url: width: 900 }} 900w"
+        width="{{ hover_image.width }}"
+        height="{{ hover_image.height }}"
+      {% endif %}
+      sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+      alt=""
+      width="auto"
+      height="auto"
+      loading="lazy"
+      data-secondary-image
+    >
+  </a>
+
+  <div class="mt-[13px] flex flex-col gap-[10px]">
+    {% if color_option != blank and product.variants.size > 1 %}
+      <div class="flex flex-wrap gap-[7px]" aria-label="Choose color">
+        {% for swatch_variant in product.variants %}
+          {% liquid
+            assign color_value = swatch_variant.option1
+            assign swatch_color = color_value | downcase
+            assign swatch_image = blank
+            assign swatch_variant_image = swatch_variant.featured_media.preview_image | default: product.featured_image
+            assign swatch_hover_image = swatch_variant.metafields.custom.secondary_image.value
+            assign swatch_on_sale = false
+
+            if swatch_variant.compare_at_price > swatch_variant.price
+              assign swatch_on_sale = true
+            endif
+
+            for option_value in color_option.values
+              assign option_value_name = option_value.name | default: option_value
+
+              if option_value_name == color_value
+                assign swatch_color = option_value.swatch.color | default: swatch_color
+                assign swatch_image = option_value.swatch.image
+                break
+              endif
+            endfor
+          %}
+
+          <button
+            type="button"
+            class="product-card__swatch"
+            style="--swatch-color: {{ swatch_color | escape }}; {% if swatch_image != blank %}--swatch-image: url('{{ swatch_image | image_url: width: 40 | escape }}');{% endif %}"
+            aria-label="{{ color_value | escape }}"
+            aria-pressed="{% if swatch_variant.id == variant.id %}true{% else %}false{% endif %}"
+            data-variant-button
+            data-url="{{ swatch_variant.url | default: product.url | escape }}"
+            data-image-src="{% if swatch_variant_image != blank %}{{ swatch_variant_image | image_url: width: 900 | escape }}{% endif %}"
+            data-image-srcset="{% if swatch_variant_image != blank %}{{ swatch_variant_image | image_url: width: 360 | escape }} 360w, {{ swatch_variant_image | image_url: width: 540 | escape }} 540w, {{ swatch_variant_image | image_url: width: 720 | escape }} 720w, {{ swatch_variant_image | image_url: width: 900 | escape }} 900w{% endif %}"
+            data-secondary-src="{% if swatch_hover_image != blank %}{{ swatch_hover_image | image_url: width: 900 | escape }}{% endif %}"
+            data-secondary-srcset="{% if swatch_hover_image != blank %}{{ swatch_hover_image | image_url: width: 360 | escape }} 360w, {{ swatch_hover_image | image_url: width: 540 | escape }} 540w, {{ swatch_hover_image | image_url: width: 720 | escape }} 720w, {{ swatch_hover_image | image_url: width: 900 | escape }} 900w{% endif %}"
+            data-price="{{ swatch_variant.price | money | escape }}"
+            data-compare-price="{{ swatch_variant.compare_at_price | money | escape }}"
+            data-on-sale="{{ swatch_on_sale }}"
+          >
+            <span class="sr-only">{{ color_value }}</span>
+          </button>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="flex flex-col gap-[3px]">
+      {% if product.vendor != blank %}
+        <p class="text-[14px] font-normal leading-[17px] text-[#1F2933]">
+          {{ product.vendor }}
+        </p>
+      {% endif %}
+
+      <h3 class="text-[16px] font-bold leading-[20px] text-[#0B376D]">
+        <a href="{{ variant.url | default: product.url | escape }}" data-title-link>
+          {{ product.title }}
+        </a>
+      </h3>
+
+      <div class="mt-[2px] flex flex-wrap items-center gap-[10px] text-[14px] leading-[18px]">
+        <span
+          class="{% unless is_on_sale %}hidden {% endunless %}text-[#1F2933] line-through"
+          data-current-compare-price
+        >
+          {{ variant.compare_at_price | money }}
+        </span>
+
+        <span class="{% if is_on_sale %}text-[#FF0000]{% else %}text-[#1F2933]{% endif %}" data-current-price>
+          {{ variant.price | money }}
+        </span>
+      </div>
+    </div>
+  </div>
+</article>
+
+<script>
+  (() => {
+    const card = document.currentScript.previousElementSibling;
+    if (!card || card.dataset.ready) return;
+
+    card.dataset.ready = 'true';
+
+    const image = card.querySelector('[data-product-image]');
+    const hoverImage = card.querySelector('[data-secondary-image]');
+    const price = card.querySelector('[data-current-price]');
+    const comparePrice = card.querySelector('[data-current-compare-price]');
+    const saleBadge = card.querySelector('[data-sale-badge]');
+    const links = card.querySelectorAll('[data-product-link], [data-title-link]');
+    const buttons = card.querySelectorAll('[data-variant-button]');
+
+    const selectedButton = card.querySelector('[data-variant-button][aria-pressed="true"]');
+    if (selectedButton?.dataset.secondarySrc && hoverImage) {
+      image?.classList.add('group-hover:opacity-0');
+      hoverImage.classList.remove('hidden');
+      hoverImage.setAttribute('src', selectedButton.dataset.secondarySrc);
+      hoverImage.setAttribute('srcset', selectedButton.dataset.secondarySrcset);
+    }
+
+    buttons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const onSale = button.dataset.onSale === 'true';
+        const hasHoverImage = Boolean(button.dataset.secondarySrc);
+
+        buttons.forEach((item) => item.setAttribute('aria-pressed', 'false'));
+
+        button.setAttribute('aria-pressed', 'true');
+
+        links.forEach((link) => link.setAttribute('href', button.dataset.url));
+
+        if (button.dataset.imageSrc) {
+          image?.setAttribute('src', button.dataset.imageSrc);
+          image?.setAttribute('srcset', button.dataset.imageSrcset);
+        }
+
+        image?.classList.toggle('group-hover:opacity-0', hasHoverImage);
+
+        hoverImage?.classList.toggle('hidden', !hasHoverImage);
+
+        if (hoverImage && hasHoverImage) {
+          hoverImage.setAttribute('src', button.dataset.secondarySrc);
+          hoverImage.setAttribute('srcset', button.dataset.secondarySrcset);
+        } else if (hoverImage) {
+          hoverImage.removeAttribute('src');
+          hoverImage.removeAttribute('srcset');
+        }
+
+        price.textContent = button.dataset.price;
+        price.classList.toggle('text-[#FF0000]', onSale);
+        price.classList.toggle('text-[#1F2933]', !onSale);
+
+        comparePrice.textContent = onSale ? button.dataset.comparePrice : '';
+        comparePrice.classList.toggle('hidden', !onSale);
+        saleBadge.classList.toggle('hidden', !onSale);
+      });
+    });
+  })();
+</script>
+
+{% stylesheet %}
+  .product-card__swatch {
+    display: block;
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 9999px;
+    background-color: var(--swatch-color, transparent);
+    background-image: var(--swatch-image, none);
+    background-position: center;
+    background-size: cover;
+  }
+
+  .product-card__swatch[aria-pressed='true'] {
+    border-color: #1c75bc;
+    box-shadow: inset 0 0 0 2px #ffffff;
+  }
+{% endstylesheet %}

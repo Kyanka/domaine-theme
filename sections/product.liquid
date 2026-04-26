@@ -1,3 +1,9 @@
+{% liquid
+  assign current_variant = product.selected_or_first_available_variant
+  assign variant_image = current_variant.featured_media.preview_image
+  assign variant_secondary_image = current_variant.metafields.custom.secondary_image.value
+%}
+
 {% comment %}
   This section is used in the product template to render product page with
   media, content, and add-to-cart form.
@@ -5,23 +11,39 @@
   https://shopify.dev/docs/storefronts/themes/architecture/templates/product
 {% endcomment %}
 
-<div class="product-images">
-  {% for image in product.images %}
-    {% render 'image', class: 'product-image', image: image %}
-  {% endfor %}
+<div class="product-images product-images--variant">
+  {% if variant_image != blank %}
+    {% render 'image', class: 'product-image', image: variant_image %}
+  {% endif %}
+
+  {% if variant_secondary_image != blank %}
+    {% render 'image', class: 'product-image', image: variant_secondary_image %}
+  {% endif %}
+
+  {% if variant_image == blank and variant_secondary_image == blank %}
+    <p>No images available for this variant.</p>
+  {% endif %}
 </div>
 
 <div class="product-info">
   <h1>{{ product.title }}</h1>
-  <p>{{ product.price | money }}</p>
+  {% if product.vendor != blank %}
+    <p class="product-company">{{ product.vendor }}</p>
+  {% endif %}
+  <p>
+    {% if current_variant.compare_at_price > current_variant.price %}
+      <span style="text-decoration: line-through;">{{ current_variant.compare_at_price | money }}</span>
+      <span style="color: #ff0000;">{{ current_variant.price | money }}</span>
+    {% else %}
+      <span>{{ current_variant.price | money }}</span>
+    {% endif %}
+  </p>
   <p>{{ product.description }}</p>
 </div>
 
 <div class="product-form">
   {% form 'product', product %}
-    {% assign current_variant = product.selected_or_first_available_variant %}
-
-    <select name="id">
+    <select name="id" data-product-variant-select>
       {% for variant in product.variants %}
         <option
           value="{{ variant.id }}"
@@ -36,10 +58,85 @@
 
     <input type="text" name="quantity" min="1" value="1">
 
-    <input type="submit" value="Add to cart">
+    <input class="product-submit" type="submit" value="Add to cart">
     {{ form | payment_button }}
   {% endform %}
 </div>
+
+<script>
+  (() => {
+    const select = document.currentScript.previousElementSibling.querySelector('[data-product-variant-select]');
+    if (!select) return;
+
+    select.addEventListener('change', () => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('variant', select.value);
+      window.location.href = url.toString();
+    });
+  })();
+</script>
+
+{% stylesheet %}
+  .product-images--variant {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: flex-start;
+  }
+
+  .product-images--variant .product-image {
+    aspect-ratio: 1 / 1;
+    border: 1px solid #e8e8e8;
+    border-radius: 8px;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 300px;
+    overflow: hidden;
+    width: 100%;
+  }
+
+  .product-images--variant .product-image img {
+    box-sizing: border-box;
+    height: 100%;
+    object-fit: contain;
+    padding: 24px;
+    display: block;
+    width: 100%;
+  }
+
+  .product-company {
+    margin: 0 0 8px;
+    color: #1f2933;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+
+  .product-form form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .product-form select,
+  .product-form input[name='quantity'] {
+    min-height: 40px;
+  }
+
+  .product-submit {
+    width: 180px;
+    min-height: 40px;
+    cursor: pointer;
+  }
+
+  .product-form .shopify-payment-button {
+    flex-basis: 100%;
+    margin-top: 4px;
+    max-width: 180px;
+  }
+{% endstylesheet %}
 
 {% schema %}
 {

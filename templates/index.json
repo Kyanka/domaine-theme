@@ -9,12 +9,12 @@
  */
 {
   "sections": {
-    "main": {
-      "type": "hello-world",
-      "settings": {}
+    "product_grid": {
+      "type": "product-grid",
+      "settings": {
+        "collection": "frontpage"
+      }
     }
   },
-  "order": [
-    "main"
-  ]
+  "order": ["product_grid"]
 }
